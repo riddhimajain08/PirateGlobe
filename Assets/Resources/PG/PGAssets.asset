@@ -77,6 +77,14 @@ MonoBehaviour:
   - {fileID: 1612273161005096, guid: ae9772ea62bbc724eb9b8ef81109f733, type: 3}
   - {fileID: 1458573784885960, guid: 6910e2407cd484a42a0c2598114751a0, type: 3}
   - {fileID: 1235107498267470, guid: efd8147160aa6c64c8121a2ed788744e, type: 3}
+  treesDesert:
+  - {fileID: 919132149155446097, guid: 52e024af97588ae4f96e6c1512d5733f, type: 3}
+  - {fileID: 919132149155446097, guid: 590227cca9a61bc46bae80ccb9d6233a, type: 3}
+  - {fileID: 919132149155446097, guid: 5f6c76c15cc2c2040a3d3d8cf7a85ad1, type: 3}
+  treesVolcanic:
+  - {fileID: 919132149155446097, guid: 3d6fe7b015f4148459868cf5f958874c, type: 3}
+  - {fileID: 919132149155446097, guid: adf9f62357f9cad42825a94c94745c3f, type: 3}
+  - {fileID: 919132149155446097, guid: f609f5a35bb258341a377a7ca590cc91, type: 3}
   undergrowth:
   - {fileID: 1783979763778466, guid: bd1a894f239d58d4dbf63f27e28096bd, type: 3}
   - {fileID: 1235107498267470, guid: efd8147160aa6c64c8121a2ed788744e, type: 3}

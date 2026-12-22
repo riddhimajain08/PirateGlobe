@@ -45,3 +45,7 @@ crashlytics-buildid.txt
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Blender auto-backups
+*.blend1
+*.blend2

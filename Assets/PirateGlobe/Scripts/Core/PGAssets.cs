@@ -57,6 +57,8 @@ namespace PirateGlobe
         public GameObject[] treesTemperate;
         public GameObject[] treesPolar;
         public GameObject[] treesSwamp;
+        public GameObject[] treesDesert;    // low-poly palms made in Blender (Assets/PirateGlobe/Models/Palms)
+        public GameObject[] treesVolcanic;
         public GameObject[] undergrowth;
     }
 }

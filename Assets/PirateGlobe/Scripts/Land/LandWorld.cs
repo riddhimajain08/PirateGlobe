@@ -292,13 +292,15 @@ namespace PirateGlobe
             bool cin = o.cinder;
             var rng = new SeededRandom(100 + i * 37);
             int NP = (cin ? 300 : 100) + 80, count = 0;
-            // trees by climate: palms (tropical, Cinder Maw), leafy trees (temperate), pines (polar), bushy trees (swamp);
-            // desert and volcanic islands keep the prototype's tinted palms
+            // trees by climate: palms (tropical, Cinder Maw), leafy trees (temperate), dry palms (desert), charred palms
+            // (volcanic), pines (polar), bushy trees (swamp); if a set is missing, the prototype's tinted palms are built instead
             GameObject[] set = null;
             if (assets != null)
             {
                 if (cin || o.climate == 0) set = assets.palmTree != null ? new[] { assets.palmTree } : null;
                 else if (o.climate == 1) set = assets.treesTemperate;
+                else if (o.climate == 2) set = assets.treesDesert;
+                else if (o.climate == 3) set = assets.treesVolcanic;
                 else if (o.climate == 4) set = assets.treesPolar;
                 else if (o.climate == 5) set = assets.treesSwamp;
             }

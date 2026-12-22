@@ -220,6 +220,11 @@ namespace PirateGlobe.EditorTools
                                            RP("Nature/Vegetation/Flowers/rpgpp_lt_flower_02"), RP("Nature/Vegetation/Grass/rpgpp_lt_grass_small_01b"), RP("Nature/Vegetation/Plants/rpgpp_lt_plant_01"),
                                            RP("Nature/Rocks/rpgpp_lt_rock_small_01"), NP("Fern"), NP("Fern"), NP("Stump"), NP("Boletus_Edulis"), NP("Plantain"));
             }
+            // desert and volcanic palms made in Blender (source: Art/Palms/Palms.blend)
+            const string P = "Assets/PirateGlobe/Models/Palms/";
+            GameObject[] Palms(string kind) => Enumerable.Range(1, 3).Select(k => Prefab($"{P}Palm_{kind}_{k}.fbx")).Where(x => x != null).ToArray();
+            if (fresh || set.treesDesert == null || set.treesDesert.Length == 0) set.treesDesert = Palms("Desert");
+            if (fresh || set.treesVolcanic == null || set.treesVolcanic.Length == 0) set.treesVolcanic = Palms("Volcanic");
             var ctrl = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(ControllerPath);
             if (ctrl != null) set.humanoidAnimator = ctrl;
             EditorUtility.SetDirty(set);
