@@ -1,0 +1,23 @@
+# Let git detect text vs binary itself (some Unity .asset files, e.g. terrain data, are binary)
+* text=auto
+*.cs diff=csharp
+
+# Unity scene/prefab merges (only used if the friend sets up Unity's Smart Merge tool)
+*.unity merge=unityyamlmerge
+*.prefab merge=unityyamlmerge
+
+# Always binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.psd binary
+*.tga binary
+*.fbx binary
+*.FBX binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.unitypackage binary
+*.ttf binary
+*.otf binary
+*.exr binary
