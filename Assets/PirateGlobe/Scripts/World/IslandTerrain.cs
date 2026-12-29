@@ -61,17 +61,65 @@ namespace PirateGlobe
         /// <summary>The winding jungle path.</summary>
         public static float PathX(float z) => 7 * Mathf.Sin(z * .17f);
 
+        // ---- Barren Island layout (Andaman Sea), matched to the 2019 satellite image: a big caldera
+        // (about 2/3 of the island) inside a forested rim, gullied green outer slopes, a wide breach to the
+        // west-northwest filled by a grey ash and lava plain, and a tall grey cone with fresh black lava beside it.
+        /// <summary>z of the central cone (the volcano, crater glow and Hywel's arena sit under it).</summary>
+        public const float CONE_Z = -165f;
+        /// <summary>Radius of the caldera rim's crest.</summary>
+        public const float RIM = 64f;
+
+        /// <summary>0..1, how far (x, z) is inside the island's outline (round, a little longer north-south).</summary>
+        public static float LandMask(float x, float z)
+        {
+            float a = Mathf.Atan2(z + 108, x);
+            float r = Hyp(x / 124, (z + 108) / (z < -108 ? 150 : 166)) * (1 + .045f * Mathf.Sin(a * 5 + 1.3f) + .03f * Mathf.Sin(a * 9));
+            return Mathf.Max(0, 1 - r * r * r);
+        }
+
+        /// <summary>0..1, the gap in the caldera rim, facing west-northwest. Local -z is north and +x is west
+        /// (Unity is left-handed), so the breach points toward +x.</summary>
+        public static float Breach(float x, float z)
+        {
+            float dv = Hyp(x, z - CONE_Z);
+            return dv > 1 ? SStep(.4f, .75f, (x * .94f - (z - CONE_Z) * .34f) / dv) : 0;
+        }
+
+        /// <summary>0..1, the fresh black lava field just west of the cone.</summary>
+        public static float Fresh(float x, float z) => (1 - SStep(9, 17, Hyp((x - 46) * .8f, z - CONE_Z + 6))) * SStep(32, 38, Hyp(x, z - CONE_Z));
+
+        /// <summary>-1..1, the ridges and gullies running down the outer slopes.</summary>
+        public static float Gully(float x, float z) => Mathf.Sin(Mathf.Atan2(z - CONE_Z, x) * 31 + NoiseF(x * 1.3f, z * 1.3f) * 3.5f);
+
+        /// <summary>Signed distance from the rim crest (negative inside the caldera) and the rim's height profile 0..1.</summary>
+        static float RimProfile(float x, float z, out float d)
+        {
+            d = Hyp(x, z - CONE_Z) - RIM;
+            // steep inner wall, long outer slope down to the sea
+            return d < 0 ? Mathf.Exp(-(d * d) / 128f) : Mathf.Exp(-(d * d) / 1800f);
+        }
+
         /// <summary>
-        /// Cinder Maw: town plaza at (0,0), sea and pier to the south (+z), volcano to the north.
+        /// Cinder Maw, shaped after Barren Island: town plaza at (0,0), sea and pier to the south (+z),
+        /// caldera and cone to the north.
         /// </summary>
         public static float Hc(float x, float z, bool noCarve = false)
         {
-            float r = Hyp(x, z + 85) / 140, m = Mathf.Max(0, 1 - r * r * r);
-            float h = m * (5 + NoiseF(x, z) * 4) - 1.4f;
-            float dv = Hyp(x, z + 165);
-            h += 42 * Mathf.Pow(Mathf.Max(0, 1 - dv / 75), 1.6f);
-            h -= Mathf.Max(0, 1 - dv / 13) * 14;
-            h += 14 * Mathf.Exp(-(x * x) / 576 - ((z + 120) * (z + 120)) / 400);
+            float m = LandMask(x, z), dv = Hyp(x, z - CONE_Z), br = Breach(x, z);
+            float rim = RimProfile(x, z, out float d), edge = SStep(.15f, .55f, m);
+            float h = m * (4 + NoiseF(x, z) * 3) - 1.4f;
+            // forested rim, broken open to the west
+            h += 30 * rim * (1 - .95f * br) * edge * (1 + .12f * NoiseF(x * 2, z * 2));
+            // gullies down the outer slope
+            if (d > 0) h += 3.2f * Gully(x, z) * Mathf.Min(1, d / 10) * rim * (1 - SStep(0, .45f, br)) * edge;
+            // caldera floor, and the ash plain that spills out through the breach
+            h += 6 * (1 - SStep(RIM - 6, RIM + 2, dv));
+            if (br > 0) { float plain = Mathf.Max(1.2f, 7 - Mathf.Max(0, d) * .085f) * m * 1.25f; h = h * (1 - br * .85f) + plain * br * .85f; }
+            // tall central cone and its crater
+            h += 48 * Mathf.Pow(Mathf.Max(0, 1 - dv / 34), 1.2f);
+            h -= Mathf.Max(0, 1 - dv / 8) * 15;
+            // ridge over the tunnel
+            h += 10 * Mathf.Exp(-(x * x) / 576 - ((z + 120) * (z + 120)) / 400);
             float dt = Hyp(x, z);
             if (dt < 42) { float t = 1 - SStep(30, 42, dt); h = h * (1 - t) + 2.4f * t; }
             if (z > -73 && z < -25)
@@ -111,17 +159,31 @@ namespace PirateGlobe
         /// <summary>Ground colours for a generic island.</summary>
         public static int GenColor(float hh) => hh < .9f ? 0xe2cf8f : hh < 7 ? 0x4aa655 : 0x6f7a5a;
 
-        /// <summary>Ground colours for Cinder Maw (gorge, path, plaza, volcano, lava, beach, jungle).</summary>
-        public static int CinderColor(float hh, float x, float z)
+        /// <summary>Ground texture layers for Cinder Maw (order of IslandGround's texture slots).</summary>
+        public const int L_JUNGLE = 0, L_ROCK = 1, L_ASH = 2, L_BURNT = 3, L_SAND = 4;
+
+        /// <summary>Ground colour and texture layer for Cinder Maw (gorge, path, plaza, cone, rim, lava flow, black beach, jungle).</summary>
+        public static (int color, int layer) CinderGround(float hh, float x, float z)
         {
-            float dv = Hyp(x, z + 165), pd = Mathf.Abs(x - PathX(z));
-            if (Cdist(x, z) < .5f) return 0x3a3236;
-            if (z > -73 && z < -25 && pd < 3.2f) return 0x8a6a3e;
-            if (Hyp(x, z) < 32) return hh < .9f ? 0xd8c9a0 : 0xa89a7a;
-            if (dv < 46 || hh > 16) return dv < 16 ? 0xd2531a : 0x2d2a30;
-            if (hh < .9f) return 0xe2cf8f;
-            if (dv < 64) return 0x3c4a30;
-            return 0x3f9a4a;
+            float dv = Hyp(x, z - CONE_Z), pd = Mathf.Abs(x - PathX(z));
+            if (Cdist(x, z) < .5f) return (0x3a3236, L_ROCK);
+            if (z > -73 && z < -25 && pd < 3.2f) return (0x8a6a3e, L_JUNGLE);
+            if (Hyp(x, z) < 32) return hh < .9f ? (0x6e665e, L_SAND) : (0xa89a7a, L_BURNT);
+            if (dv < 8) return (0xd2531a, L_ASH);                    // glowing crater
+            if (Fresh(x, z) > .5f && dv < RIM) return (0x1e1b1c, L_BURNT); // fresh black lava
+            if (dv < 34) return (0x6a6460, L_ASH);                   // grey cone
+            if (hh < .6f) return (0x3b3836, L_SAND);                 // black sand beach
+            RimProfile(x, z, out float d);
+            float br = Breach(x, z);
+            if (br > .45f && d > -10)                                // ash plain and old flows in the breach
+                return br > .6f && NoiseF(x * .8f + 7, z * .8f) > .35f ? (0x2a2624, L_BURNT) : (0x7a7068, L_ASH);
+            if (d < -9) return (0x7a7068, L_ASH);                    // caldera floor
+            if (d < -1) return (0x5a4e44, L_ROCK);                   // inner caldera wall
+            if (Gully(x, z) > .35f) return (0x5f6e40, L_JUNGLE);     // drier ridges
+            return (0x4a7a3c, L_JUNGLE);                             // forest
         }
+
+        public static int CinderColor(float hh, float x, float z) => CinderGround(hh, x, z).color;
+        public static int CinderLayer(float hh, float x, float z) => CinderGround(hh, x, z).layer;
     }
 }

@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Arisa_Hair_Far
+  m_Shader: {fileID: 4800000, guid: 16abe95c54d287648b47a021a297a3ed, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _ALPHATEST_ON
+  - _KIND_HAIR
+  m_InvalidKeywords:
+  - _ZWRITE_ON
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2450
+  stringTagMap:
+    RenderType: TransparentCutout
+  disabledShaderPasses:
+  - SRPDEFAULTUNLIT
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: ea6a59f4d1e7fb248b93a4ad633189b4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LightMap:
+        m_Texture: {fileID: 2800000, guid: 55b52ab4f1717f14e8fb35ce5c3a5970, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RampMap:
+        m_Texture: {fileID: 2800000, guid: ce58a2cf8da74bf47a6d2d5b5fea4246, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AlphaClip: 1
+    - _AmbientStrength: 0.45
+    - _BackDarken: 0.55
+    - _CastShadow: 1
+    - _ContactShadow: 0.8
+    - _Cull: 0
+    - _Cutoff: 0.5
+    - _DstBlend: 0
+    - _FaceSoft: 0.035
+    - _Kind: 2
+    - _LightStrength: 0.72
+    - _MaximumLight: 1.15
+    - _MetalStrength: 0.9
+    - _MinimumLight: 0.3
+    - _Night: 0
+    - _OutlineMaxPixels: 2.2
+    - _OutlineMinPixels: 0.4
+    - _OutlineWidth: 1.6
+    - _PaintedShadow: 0.8
+    - _RampStrength: 1
+    - _RimShadowSide: 0.25
+    - _RimSoft: 0.06
+    - _RimStrength: 0.55
+    - _RimWidth: 0.32
+    - _RingShift: 0
+    - _RingStrength: 0.7
+    - _RingView: 0.12
+    - _Shadow1: 0.48
+    - _Shadow1Soft: 0.055
+    - _Shadow2: 0.25
+    - _Shadow2Soft: 0.06
+    - _SpecularSoft: 0.12
+    - _SpecularStrength: 0.8
+    - _SrcBlend: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _MetalDark: {r: 0.52, g: 0.33999997, b: 0.35999998, a: 1}
+    - _MetalLight: {r: 1, g: 0.9, b: 0.62, a: 1}
+    - _OutlineTint: {r: 0.4, g: 0.36, b: 0.5, a: 1}
+    - _RimColor: {r: 1, g: 0.97, b: 0.94, a: 1}
+    - _RingColor: {r: 0.54999995, g: 0.7, b: 1, a: 1}
+    - _Shadow1Color: {r: 1, g: 1, b: 1, a: 1}
+    - _Shadow2Color: {r: 1, g: 1, b: 1, a: 1}
+    - _SpecularColor: {r: 1, g: 0.96, b: 0.9, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

@@ -73,7 +73,7 @@ namespace PirateGlobe
                 if (kb.uKey.wasPressedThisFrame) Surrender();
                 if (kb.bKey.wasPressedThisFrame) Boarding.I?.TryBoard();
                 if (kb.spaceKey.wasPressedThisFrame) Fire();
-                // test helper until island capture exists (stage 6): F9 adds 3 infamy so marines ask for bribes
+                // TODO BEFORE RELEASE: remove this test key (see BEFORE_RELEASE.md). F9 adds 3 infamy so marines ask for bribes
                 if (kb.f9Key.wasPressedThisFrame) { st.Infamy = Mathf.Min(10, st.Infamy + 3); SeaHUD.Toast($"Infamy {st.Infamy:0.0} (test key)"); }
             }
             if (input && mouse != null && mouse.leftButton.wasPressedThisFrame) Fire();

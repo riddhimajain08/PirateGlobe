@@ -362,7 +362,7 @@ namespace PirateGlobe
                 {
                     if (Mathf.Sqrt(x * x + z * z) < 40 || IslandTerrain.Cdist(x, z) < 8 ||
                         (z > -76 && z < -22 && Mathf.Abs(x - IslandTerrain.PathX(z)) < 6) ||
-                        Mathf.Sqrt(x * x + (z + 165) * (z + 165)) < 38 || z > zs - 6) continue;
+                        z > zs - 6 || IslandTerrain.CinderLayer(IslandTerrain.Hc(x, z), x, z) != IslandTerrain.L_JUNGLE) continue; // Barren Island: trees only on the outer slopes
                 }
                 else if (Mathf.Sqrt(x * x + (z + 35) * (z + 35)) < 28) continue;
                 Put(x, z);
@@ -397,7 +397,7 @@ namespace PirateGlobe
                 if (hh < .9f || hh > 12) continue;
                 if (cin)
                 {
-                    if (Mathf.Sqrt(x * x + z * z) < 36 || IslandTerrain.Cdist(x, z) < 5 || Mathf.Sqrt(x * x + (z + 165) * (z + 165)) < 36 || z > zs - 4) continue;
+                    if (Mathf.Sqrt(x * x + z * z) < 36 || IslandTerrain.Cdist(x, z) < 5 || z > zs - 4 || IslandTerrain.CinderLayer(hh, x, z) != IslandTerrain.L_JUNGLE) continue;
                     if (z > -76 && z < -22 && Mathf.Abs(x - IslandTerrain.PathX(z)) < 3.5f) continue; // keep the trail clear
                 }
                 else if (Mathf.Sqrt(x * x + (z + 35) * (z + 35)) < 24) continue; // keep the camp clear
@@ -766,20 +766,40 @@ namespace PirateGlobe
         {
             var b = new MeshBuilder();
             const float STEP = 1.5f, x0 = -24, z0 = -172;
-            Vector3 Pt(float x, float z) => new Vector3(x, IslandTerrain.Hc(x, z, true) - IslandTerrain.DropAt(x, z), z);
-            var col = PG.Hex(0x2d2a30).linear;
+            // The roof is the outside surface over the carved tunnel/arena, so it follows the island
+            // mesh's own coarse grid (uncarved), a little below it: it then never pokes out through
+            // the ground mesh beside the hole, even on the steep ash cone.
+            float RoofY(float x, float z)
+            {
+                const float S = 330, cz = -95; const int SG = 120;
+                float fx = (x + S / 2) / S * SG, fz = (z - cz + S / 2) / S * SG;
+                int gi = Mathf.FloorToInt(fx), gj = Mathf.FloorToInt(fz);
+                float u = fx - gi, v = fz - gj;
+                float P(int ii, int jj)
+                {
+                    float px = -S / 2 + S * ii / SG, pz = cz - S / 2 + S * jj / SG;
+                    return IslandTerrain.Hc(px, pz, true) - IslandTerrain.DropAt(px, pz);
+                }
+                float pa = P(gi, gj), pb = P(gi + 1, gj), pc = P(gi + 1, gj + 1), pd = P(gi, gj + 1);
+                return u >= v ? pa + u * (pb - pa) + v * (pc - pb) : pa + v * (pd - pa) + u * (pc - pd);
+            }
+            Vector3 Pt(float x, float z) => new Vector3(x, RoofY(x, z) - .12f, z);
             for (int i = 0; i < 32; i++)
                 for (int j = 0; j < 44; j++)
                 {
                     float xa = x0 + i * STEP, xb = xa + STEP, za = z0 + j * STEP, zb = za + STEP;
                     if (Mathf.Max(Mathf.Max(IslandTerrain.CdCave(xa, za), IslandTerrain.CdCave(xb, za)), Mathf.Max(IslandTerrain.CdCave(xa, zb), IslandTerrain.CdCave(xb, zb))) > 3.2f) continue;
                     Vector3 a = Pt(xa, za), bb = Pt(xb, za), c = Pt(xb, zb), d = Pt(xa, zb);
-                    b.Tri(a, d, bb, Vector3.down, col, col, col);
-                    b.Tri(bb, d, c, Vector3.down, col, col, col);
+                    // same look as the ground around it: ash on the cone, rim rock elsewhere
+                    float dv = Mathf.Sqrt((xa + STEP / 2) * (xa + STEP / 2) + (za + STEP / 2 - IslandTerrain.CONE_Z) * (za + STEP / 2 - IslandTerrain.CONE_Z));
+                    var col = PG.Hex(dv < 8 ? 0xd2531a : dv < 34 ? 0x6a6460 : 0x5a4e44).linear;
+                    var uv = new Vector2(dv < 34 ? IslandTerrain.L_ASH : IslandTerrain.L_ROCK, 0);
+                    b.Tri(a, d, bb, Vector3.down, col, col, col, uv, uv, uv);
+                    b.Tri(bb, d, c, Vector3.down, col, col, col, uv, uv, uv);
                 }
             if (b.V.Count > 0)
             {
-                var m = PGMat.Make("FlatLit", PGMat.FlatLitShader);
+                var m = new Material(IslandGround.Get());
                 m.SetFloat("_Cull", 0);
                 Parts.Add(g, b.ToMesh("CaveRoof"), m, Vector3.zero, default, "CaveRoof");
             }
@@ -792,7 +812,7 @@ namespace PirateGlobe
                     Box(g, .3f, 1.6f, .3f, 0x3a2410, sx, F - IslandTerrain.DropAt(sx, sz) + 1, sz);
                     Parts.Glow(g, MeshKit.Sphere(.35f, 10, 8), 0xffa040, new Vector3(sx, F - IslandTerrain.DropAt(sx, sz) + 2, sz));
                 }
-            Parts.Glow(g, MeshKit.Cylinder(9, 9, .1f, 16), 0xff5a10, new Vector3(0, HC(0, -165) + .4f, -165));
+            Parts.Glow(g, MeshKit.Cylinder(9, 9, .1f, 16), 0xff5a10, new Vector3(0, HC(0, IslandTerrain.CONE_Z) + .4f, IslandTerrain.CONE_Z));
             float hy = F - IslandTerrain.DropAt(Hole.x, Hole.y);
             Parts.Glow(g, MeshKit.Cylinder(2.7f, 2.7f, .04f, 28), 0x050203, new Vector3(Hole.x, hy + .07f, Hole.y));
             Parts.Glow(g, MeshKit.Cylinder(2.6f, 2.6f, .02f, 28), 0xff4a14, new Vector3(Hole.x, hy + .05f, Hole.y));

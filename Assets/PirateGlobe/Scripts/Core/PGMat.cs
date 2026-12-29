@@ -24,7 +24,8 @@ namespace PirateGlobe
         public static readonly (string name, string shader)[] All =
         {
             ("FlatLit", FlatLitShader), ("FlatUnlit", FlatUnlitShader), ("Ocean", OceanShader),
-            ("Sky", SkyShader), ("Billboard", BillboardShader), ("SoftParticle", ParticleShader), ("Text3D", TextShader)
+            ("Sky", SkyShader), ("Billboard", BillboardShader), ("SoftParticle", ParticleShader), ("Text3D", TextShader),
+            ("IslandGround", IslandGround.Shader)
         };
 
         static Material Base(string name, string shader)

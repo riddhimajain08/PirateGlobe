@@ -135,7 +135,7 @@ namespace PirateGlobe
             {
                 var model = FitModel(assets.playerShip, assets.playerShipLength, assets.playerShipYaw, assets.playerShipDraft);
                 model.SetParent(visual, false);
-                if (assets.captain != null) PlaceCaptain(model, assets);
+                if (assets.PlayerModel != null) PlaceCaptain(model, assets);
             }
             else
             {
@@ -194,7 +194,7 @@ namespace PirateGlobe
                 deck.y = 1.2f;
             foreach (var mc in tempColliders) Destroy(mc);
 
-            var cap = Instantiate(assets.captain, visual);
+            var cap = Instantiate(assets.PlayerModel, visual);
             cap.name = "Captain";
             cap.transform.localPosition = deck;
             cap.transform.localRotation = Quaternion.identity;

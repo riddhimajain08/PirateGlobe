@@ -342,7 +342,7 @@ namespace PirateGlobe
             genTerrain = TerrainObject("GenericIsland", TerrainMesh(2 * (IslandTerrain.RI + 30), 88, IslandTerrain.Hgen,
                 (hh, x, z) => IslandTerrain.GenColor(hh), 0), genMat);
             cinTerrain = TerrainObject("CinderMaw", TerrainMesh(330, 120, (x, z) => IslandTerrain.Hc(x, z),
-                IslandTerrain.CinderColor, -95), PGMat.Lit(Color.white));
+                IslandTerrain.CinderColor, -95, IslandTerrain.CinderLayer), IslandGround.Get());
             land.gameObject.SetActive(false);
         }
 
@@ -354,7 +354,8 @@ namespace PirateGlobe
 
         /// <summary>Grid of heights curved to the planet, coloured per vertex (like mkTerrain).</summary>
         static Mesh TerrainMesh(float S, int SG, System.Func<float, float, float> hf,
-                                System.Func<float, float, float, int> colF, float cz)
+                                System.Func<float, float, float, int> colF, float cz,
+                                System.Func<float, float, float, int> layerF = null)
         {
             int n = SG + 1;
             var P = new Vector3[n * n];
@@ -376,10 +377,26 @@ namespace PirateGlobe
                 for (int i = 0; i < SG; i++)
                 {
                     int a = j * n + i, bb = a + 1, c = a + n + 1, d = a + n;
-                    b.Tri(P[a], P[bb], P[c], Vector3.up, Cc[a], Cc[bb], Cc[c]);
-                    b.Tri(P[a], P[c], P[d], Vector3.up, Cc[a], Cc[c], Cc[d]);
+                    if (layerF == null)
+                    {
+                        b.Tri(P[a], P[bb], P[c], Vector3.up, Cc[a], Cc[bb], Cc[c]);
+                        b.Tri(P[a], P[c], P[d], Vector3.up, Cc[a], Cc[c], Cc[d]);
+                        continue;
+                    }
+                    // one texture layer per face (uv.x), picked at the face's centre, so each facet stays crisp
+                    var u1 = new Vector2(FaceLayer(layerF, P[a], P[bb], P[c]), 0);
+                    var u2 = new Vector2(FaceLayer(layerF, P[a], P[c], P[d]), 0);
+                    b.Tri(P[a], P[bb], P[c], Vector3.up, Cc[a], Cc[bb], Cc[c], u1, u1, u1);
+                    b.Tri(P[a], P[c], P[d], Vector3.up, Cc[a], Cc[c], Cc[d], u2, u2, u2);
                 }
             return b.ToMesh("IslandGround");
+        }
+
+        static float FaceLayer(System.Func<float, float, float, int> layerF, Vector3 p, Vector3 q, Vector3 r)
+        {
+            float x = (p.x + q.x + r.x) / 3, z = (p.z + q.z + r.z) / 3;
+            float hh = (p.y + q.y + r.y) / 3 + IslandTerrain.DropAt(x, z);
+            return layerF(hh, x, z);
         }
 
         /// <summary>Shows the full ground for island i (or none for -1), like setWorld().</summary>

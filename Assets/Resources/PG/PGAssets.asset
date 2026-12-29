@@ -23,6 +23,7 @@ MonoBehaviour:
   - {fileID: 563275998510837329, guid: d4aa8fcef5d1b487ca2cb51a488e4f44, type: 3}
   pirateShip: {fileID: 5447890308785319068, guid: 61414455c2b3642969a08164eb5f6a90, type: 3}
   merchantShip: {fileID: 4589321673516772944, guid: 24663ab745b684d70b33a3c6718ae623, type: 3}
+  player: {fileID: 2804242711970324462, guid: 67d79e3cdf2edfe44b91d2663a9fd254, type: 3}
   captain: {fileID: 4242895547879546205, guid: 9aedc6f9a77afdc478dbdd5a48746df1, type: 3}
   crew: {fileID: 142900593402832312, guid: 20627cf9d9998e04784564bdc73b3b8a, type: 3}
   humanoidAnimator: {fileID: 9100000, guid: 47f5d247cfb53d344b84010d5f11eac6, type: 2}

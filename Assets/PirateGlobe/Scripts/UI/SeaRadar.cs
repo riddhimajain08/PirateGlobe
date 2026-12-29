@@ -12,11 +12,27 @@ namespace PirateGlobe
         const float C = 150, RR = 144;
         public readonly Texture2D Tex;
         readonly Color32[] px = new Color32[S * S];
-        static readonly Color32 Clear = new Color32(0, 0, 0, 0);
+        readonly Color32[] background;
 
         public SeaRadar()
         {
             Tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { name = "Radar", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            Prepare();
+            // the disc and its two rings never change: paint them once and copy them each time
+            FillCircle(C, C, RR, new Color(12 / 255f, 38 / 255f, 62 / 255f, .85f));
+            StrokeCircle(C, C, RR * .33f, 1.5f, new Color(1, 1, 1, .13f));
+            StrokeCircle(C, C, RR * .66f, 1.5f, new Color(1, 1, 1, .13f));
+            background = (Color32[])px.Clone();
+        }
+
+        float next;
+        /// <summary>True when it is time to repaint: 30 times a second is plenty for a radar.</summary>
+        public bool Due()
+        {
+            float now = Time.unscaledTime;
+            if (now < next) return false;
+            next = now + 1f / 30f;
+            return true;
         }
 
         public void Draw(GlobeWorld world, ShipSailing ship, SeaCombat combat, PirateState st, float time)
@@ -26,10 +42,7 @@ namespace PirateGlobe
             var x = Vector3.Cross(p, h); // points to the ship's right in Unity
             const float sc = RR / 200f;
 
-            for (int i = 0; i < px.Length; i++) px[i] = Clear;
-            FillCircle(C, C, RR, new Color(12 / 255f, 38 / 255f, 62 / 255f, .85f));
-            StrokeCircle(C, C, RR * .33f, 1.5f, new Color(1, 1, 1, .13f));
-            StrokeCircle(C, C, RR * .66f, 1.5f, new Color(1, 1, 1, .13f));
+            System.Array.Copy(background, px, px.Length);
 
             (float X, float Y, bool edge) Pt(Vector3 u)
             {
@@ -72,7 +85,7 @@ namespace PirateGlobe
             // rim: flashes red while wanted
             Color rim = new Color(0, 0, 0, .45f);
             if (st.Wanted > 0) rim = Color.Lerp(new Color(.6f, .1f, .1f, .9f), new Color(1f, .25f, .2f, 1f), Mathf.PingPong(time / .6f, 1));
-            StrokeCircle(C, C, RR + 2, 5, rim, false);
+            DrawRim(rim);
 
             Tex.SetPixels32(px);
             Tex.Apply(false);
@@ -89,10 +102,7 @@ namespace PirateGlobe
                 float dx = x - me.x, dz = z - me.z;
                 return new Vector2(C + (dx * cs - dz * sn) * sc, C - (dx * sn + dz * cs) * sc);
             }
-            for (int i = 0; i < px.Length; i++) px[i] = Clear;
-            FillCircle(C, C, RR, new Color(12 / 255f, 38 / 255f, 62 / 255f, .85f));
-            StrokeCircle(C, C, RR * .33f, 1.5f, new Color(1, 1, 1, .13f));
-            StrokeCircle(C, C, RR * .66f, 1.5f, new Color(1, 1, 1, .13f));
+            System.Array.Copy(background, px, px.Length);
             bool alert = false;
             if (lw.Cinder)
             {
@@ -133,7 +143,7 @@ namespace PirateGlobe
             FillTriangle(new Vector2(C, C - 12), new Vector2(C, C + 4), new Vector2(C - 8, C + 9), Color.white, 0);
             Color rim = new Color(0, 0, 0, .45f);
             if (alert) rim = Color.Lerp(new Color(.6f, .1f, .1f, .9f), new Color(1f, .25f, .2f, 1f), Mathf.PingPong(time / .6f, 1));
-            StrokeCircle(C, C, RR + 2, 5, rim, false);
+            DrawRim(rim);
             Tex.SetPixels32(px);
             Tex.Apply(false);
         }
@@ -141,56 +151,117 @@ namespace PirateGlobe
         static Color Rgb(int r, int g, int b) => new Color(r / 255f, g / 255f, b / 255f, 1);
 
         // ---------------------------------------------------------------- tiny rasteriser (canvas coords, y down)
+        // Works in whole rows, clipped to the disc once per row, instead of testing every pixel of a box.
 
-        void Blend(int x, int y, Color c, bool clip = true)
+        readonly int[] rowMin = new int[S], rowMax = new int[S]; // the part of each row inside the disc
+        int[] rimIndex;
+        float[] rimCover;
+
+        void Prepare()
         {
-            if (x < 0 || y < 0 || x >= S || y >= S) return;
-            if (clip)
+            for (int y = 0; y < S; y++)
             {
-                float dx = x + .5f - C, dy = y + .5f - C;
-                if (dx * dx + dy * dy > RR * RR) return;
+                rowMin[y] = S; rowMax[y] = -1;
+                float dy = y + .5f - C;
+                for (int x = 0; x < S; x++)
+                {
+                    float dx = x + .5f - C;
+                    if (dx * dx + dy * dy > RR * RR) continue;
+                    if (x < rowMin[y]) rowMin[y] = x;
+                    rowMax[y] = x;
+                }
             }
-            int i = (S - 1 - y) * S + x;
+            var idx = new System.Collections.Generic.List<int>();
+            var cov = new System.Collections.Generic.List<float>();
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    float dx = x + .5f - C, dy = y + .5f - C;
+                    float cover = Mathf.Clamp01(3f - Mathf.Abs(Mathf.Sqrt(dx * dx + dy * dy) - (RR + 2)));
+                    if (cover <= 0) continue;
+                    idx.Add((S - 1 - y) * S + x);
+                    cov.Add(cover);
+                }
+            rimIndex = idx.ToArray();
+            rimCover = cov.ToArray();
+        }
+
+        void DrawRim(Color c)
+        {
+            for (int i = 0; i < rimIndex.Length; i++) Blend(rimIndex[i], c, c.a * rimCover[i]);
+        }
+
+        void Blend(int i, in Color c, float a)
+        {
             var d = px[i];
-            float a = c.a, da = d.a / 255f;
-            float oa = a + da * (1 - a);
+            float keep = d.a * (1 / 255f) * (1 - a), oa = a + keep;
             if (oa <= 0) return;
-            float r = (c.r * a + d.r / 255f * da * (1 - a)) / oa;
-            float g = (c.g * a + d.g / 255f * da * (1 - a)) / oa;
-            float b = (c.b * a + d.b / 255f * da * (1 - a)) / oa;
-            px[i] = new Color32((byte)(r * 255), (byte)(g * 255), (byte)(b * 255), (byte)(oa * 255));
+            float k = 255f / oa, ca = a * k, da = keep / oa;
+            px[i] = new Color32((byte)(c.r * ca + d.r * da), (byte)(c.g * ca + d.g * da), (byte)(c.b * ca + d.b * da), (byte)(oa * 255));
         }
 
-        void FillCircle(float cx, float cy, float r, Color c)
+        /// <summary>One colour over a stretch of a row (both ends included).</summary>
+        void Span(int y, int x0, int x1, in Color c)
         {
-            int x0 = Mathf.FloorToInt(cx - r - 1), x1 = Mathf.CeilToInt(cx + r + 1);
-            int y0 = Mathf.FloorToInt(cy - r - 1), y1 = Mathf.CeilToInt(cy + r + 1);
-            for (int y = Mathf.Max(0, y0); y <= Mathf.Min(S - 1, y1); y++)
-                for (int x = Mathf.Max(0, x0); x <= Mathf.Min(S - 1, x1); x++)
-                {
-                    float dx = x + .5f - cx, dy = y + .5f - cy;
-                    float cover = Mathf.Clamp01(r + .5f - Mathf.Sqrt(dx * dx + dy * dy));
-                    if (cover <= 0) continue;
-                    var cc = c;
-                    cc.a *= cover;
-                    Blend(x, y, cc);
-                }
+            if (x0 < rowMin[y]) x0 = rowMin[y];
+            if (x1 > rowMax[y]) x1 = rowMax[y];
+            int i = (S - 1 - y) * S + x0;
+            for (int x = x0; x <= x1; x++, i++) Blend(i, c, c.a);
         }
 
-        void StrokeCircle(float cx, float cy, float r, float w, Color c, bool clip = true)
+        /// <summary>The soft edge of a circle: how much of each pixel lies between the two radii.</summary>
+        void Edge(int y, int x0, int x1, float cx, float dy, float inner, float outer, in Color c)
         {
-            int x0 = Mathf.FloorToInt(cx - r - w), x1 = Mathf.CeilToInt(cx + r + w);
-            int y0 = Mathf.FloorToInt(cy - r - w), y1 = Mathf.CeilToInt(cy + r + w);
-            for (int y = Mathf.Max(0, y0); y <= Mathf.Min(S - 1, y1); y++)
-                for (int x = Mathf.Max(0, x0); x <= Mathf.Min(S - 1, x1); x++)
+            if (x0 < rowMin[y]) x0 = rowMin[y];
+            if (x1 > rowMax[y]) x1 = rowMax[y];
+            int i = (S - 1 - y) * S + x0;
+            for (int x = x0; x <= x1; x++, i++)
+            {
+                float dx = x + .5f - cx, d = Mathf.Sqrt(dx * dx + dy * dy);
+                float cover = Mathf.Min(1f, Mathf.Min(outer + .5f - d, d - inner + .5f));
+                if (cover > 0) Blend(i, c, c.a * cover);
+            }
+        }
+
+        void FillCircle(float cx, float cy, float r, Color c) => Ring(cx, cy, -10f, r, c);
+
+        void StrokeCircle(float cx, float cy, float r, float w, Color c) => Ring(cx, cy, r - w / 2, r + w / 2, c);
+
+        /// <summary>Everything between two radii, with soft edges (inner below 0 = a full disc).</summary>
+        void Ring(float cx, float cy, float inner, float outer, Color c)
+        {
+            float far = outer + .5f, full = outer - .5f;
+            int y0 = Mathf.Max(0, Mathf.FloorToInt(cy - far)), y1 = Mathf.Min(S - 1, Mathf.CeilToInt(cy + far));
+            for (int y = y0; y <= y1; y++)
+            {
+                float dy = y + .5f - cy, dy2 = dy * dy;
+                if (dy2 >= far * far || rowMax[y] < 0) continue;
+                float h = Mathf.Sqrt(far * far - dy2);
+                int l = Mathf.FloorToInt(cx - h - .5f), r = Mathf.CeilToInt(cx + h - .5f);
+                if (inner < 0)
                 {
-                    float dx = x + .5f - cx, dy = y + .5f - cy;
-                    float cover = Mathf.Clamp01(w / 2 + .5f - Mathf.Abs(Mathf.Sqrt(dx * dx + dy * dy) - r));
-                    if (cover <= 0) continue;
-                    var cc = c;
-                    cc.a *= cover;
-                    Blend(x, y, cc, clip);
+                    // solid middle, soft ends
+                    if (full > 0 && dy2 < full * full)
+                    {
+                        float m = Mathf.Sqrt(full * full - dy2);
+                        int a = Mathf.CeilToInt(cx - m - .5f), b = Mathf.FloorToInt(cx + m - .5f);
+                        if (a <= b) { Edge(y, l, a - 1, cx, dy, inner, outer, c); Span(y, a, b, c); Edge(y, b + 1, r, cx, dy, inner, outer, c); continue; }
+                    }
+                    Edge(y, l, r, cx, dy, inner, outer, c);
                 }
+                else
+                {
+                    // skip the empty middle
+                    float hole = inner - .5f;
+                    if (hole > 0 && dy2 < hole * hole)
+                    {
+                        float m = Mathf.Sqrt(hole * hole - dy2);
+                        int a = Mathf.CeilToInt(cx - m - .5f), b = Mathf.FloorToInt(cx + m - .5f);
+                        if (a <= b) { Edge(y, l, a - 1, cx, dy, inner, outer, c); Edge(y, b + 1, r, cx, dy, inner, outer, c); continue; }
+                    }
+                    Edge(y, l, r, cx, dy, inner, outer, c);
+                }
+            }
         }
 
         void FillTriangle(Vector2 a, Vector2 b, Vector2 c, Color col, float grow)
@@ -202,18 +273,24 @@ namespace PirateGlobe
                 b += (b - center).normalized * grow;
                 c += (c - center).normalized * grow;
             }
-            int x0 = Mathf.FloorToInt(Mathf.Min(a.x, Mathf.Min(b.x, c.x))), x1 = Mathf.CeilToInt(Mathf.Max(a.x, Mathf.Max(b.x, c.x)));
-            int y0 = Mathf.FloorToInt(Mathf.Min(a.y, Mathf.Min(b.y, c.y))), y1 = Mathf.CeilToInt(Mathf.Max(a.y, Mathf.Max(b.y, c.y)));
-            float Edge(Vector2 p0, Vector2 p1, Vector2 q) => (p1.x - p0.x) * (q.y - p0.y) - (p1.y - p0.y) * (q.x - p0.x);
-            float area = Edge(a, b, c);
+            if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < 0) (b, c) = (c, b); // always the same way round
+            int y0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.y, Mathf.Min(b.y, c.y)))), y1 = Mathf.Min(S - 1, Mathf.CeilToInt(Mathf.Max(a.y, Mathf.Max(b.y, c.y))));
             for (int y = y0; y <= y1; y++)
-                for (int x = x0; x <= x1; x++)
-                {
-                    var q = new Vector2(x + .5f, y + .5f);
-                    float w0 = Edge(b, c, q), w1 = Edge(c, a, q), w2 = Edge(a, b, q);
-                    bool inside = area > 0 ? (w0 >= 0 && w1 >= 0 && w2 >= 0) : (w0 <= 0 && w1 <= 0 && w2 <= 0);
-                    if (inside) Blend(x, y, col);
-                }
+            {
+                float lo = -1e6f, hi = 1e6f, qy = y + .5f;
+                if (Cut(a, b, qy, ref lo, ref hi) && Cut(b, c, qy, ref lo, ref hi) && Cut(c, a, qy, ref lo, ref hi) && lo <= hi)
+                    Span(y, Mathf.Max(0, Mathf.CeilToInt(Mathf.Max(lo, -2f) - .5f)), Mathf.Min(S - 1, Mathf.FloorToInt(Mathf.Min(hi, S + 2f) - .5f)), col);
+            }
+        }
+
+        /// <summary>Narrows a row to the inner side of one edge of a triangle. False = nothing left.</summary>
+        static bool Cut(Vector2 p, Vector2 q, float y, ref float lo, ref float hi)
+        {
+            float ex = q.x - p.x, ey = q.y - p.y, k = ex * (y - p.y);
+            if (ey == 0) return k >= 0;
+            float x = p.x + k / ey;
+            if (ey > 0) { if (x < hi) hi = x; } else if (x > lo) lo = x;
+            return true;
         }
     }
 }

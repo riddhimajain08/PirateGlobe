@@ -52,7 +52,7 @@ namespace PirateGlobe
         {
             toastTime -= Time.deltaTime;
             fade = Mathf.MoveTowards(fade, fadeTarget, Time.deltaTime / .35f);
-            if (st != null && st.Mode == GameMode.Sea && SeaCombat.I != null && Time.frameCount % 2 == 0)
+            if (st != null && st.Mode == GameMode.Sea && SeaCombat.I != null && radar.Due())
                 radar.Draw(world, ship, SeaCombat.I, st, Time.time);
         }
 

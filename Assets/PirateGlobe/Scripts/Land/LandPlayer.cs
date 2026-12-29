@@ -138,7 +138,7 @@ namespace PirateGlobe
         {
             if (body == null)
             {
-                var go = CombatKit.Spawn(assets != null ? assets.captain : null, lw.Root, assets);
+                var go = CombatKit.Spawn(assets != null ? assets.PlayerModel : null, lw.Root, assets);
                 go.name = "You";
                 body = go.transform;
                 anim = go.GetComponentInChildren<Animator>();

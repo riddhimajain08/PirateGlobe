@@ -170,6 +170,7 @@ namespace PirateGlobe.EditorTools
             if (fresh || set.treasureChest == null) set.treasureChest = Prefab(S + "Treasure chest(With Gold).prefab");
             const string C = "Assets/tt-3d/LowPolyPirateStaterPack/";
             if (fresh || set.captain == null) set.captain = Prefab(C + "Character/Prefabs/Captain_Male.prefab");
+            if (fresh || set.player == null) set.player = Prefab("Assets/ArisaAnime/Arisa_Anime.prefab");
             if (fresh || set.crew == null) set.crew = Prefab(C + "Character/Prefabs/SharkCrew.prefab");
             if (fresh || set.cutlass == null) set.cutlass = Prefab(C + "Weapons/Prefabs/Cutlass.prefab");
             if (fresh || set.flintlock == null) set.flintlock = Prefab("Assets/PolyRonin/Caribbean Pirate Weapons Pack/Prefabs/Flintlock.prefab");

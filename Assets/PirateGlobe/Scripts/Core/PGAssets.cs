@@ -25,9 +25,13 @@ namespace PirateGlobe
         public GameObject merchantShip;
 
         [Header("Characters")]
+        [Tooltip("You, on land, in boarding fights and on your ship. Empty = the captain model.")]
+        public GameObject player;
         public GameObject captain;
         public GameObject crew;
         public RuntimeAnimatorController humanoidAnimator;
+        /// <summary>The model for you. Everybody else who looks like a captain keeps using "captain".</summary>
+        public GameObject PlayerModel => player != null ? player : captain;
 
         [Header("Props")]
         public GameObject palmTree;

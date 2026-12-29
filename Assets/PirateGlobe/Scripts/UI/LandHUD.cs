@@ -25,7 +25,7 @@ namespace PirateGlobe
         {
             var lp = LandPlayer.I;
             if (PirateState.I == null || PirateState.I.Mode != GameMode.Land || lp == null || lp.InArena) return;
-            if (Time.frameCount % 2 == 0 && Guards.I != null) radar.DrawLand(LandWorld.I, Guards.I, lp, Time.time);
+            if (Guards.I != null && radar.Due()) radar.DrawLand(LandWorld.I, Guards.I, lp, Time.time);
         }
 
         void Styles()

@@ -117,7 +117,7 @@ namespace PirateGlobe
             ClearActors();
             actors = Parts.Group(arena, "Actors");
 
-            Player = SpawnFighter(Team.Player, "You", assets != null ? assets.captain : null, new Vector3(0, 0, 9), 0x8b1a1a);
+            Player = SpawnFighter(Team.Player, "You", assets != null ? assets.PlayerModel : null, new Vector3(0, 0, 9), 0x8b1a1a);
             Player.hp = Player.maxHp = PlayerMaxHp;
             for (int i = 0; i < 2; i++)
             {
